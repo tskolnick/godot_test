@@ -9,6 +9,9 @@ var grid_start_y: float
 var rect_size: int = 40
 var spacing: int = 10
 
+# Animation settings
+var animation_duration: float = 0.3
+
 func _ready():
 	# Set up the viewport effect
 	setup_viewport()
@@ -162,10 +165,12 @@ func move_column_vertical(col: int, move_up: bool):
 				var rect = temp_list[list_index]
 				grid_rectangles[row][c] = rect
 				
-				# Set x,y locations based on their cell in the grid
+				# Animate to new position
 				var new_x = grid_start_x + (c * (rect_size + spacing))
 				var new_y = grid_start_y + (row * (rect_size + spacing))
-				rect.position = Vector2(new_x, new_y)
+				var tween = create_tween()
+				tween.tween_property(rect, "position", Vector2(new_x, new_y), animation_duration)
+				tween.set_ease(Tween.EASE_IN_OUT)
 				
 				list_index += 1
 		else:
@@ -174,10 +179,12 @@ func move_column_vertical(col: int, move_up: bool):
 				var rect = temp_list[list_index]
 				grid_rectangles[row][c] = rect
 				
-				# Set x,y locations based on their cell in the grid
+				# Animate to new position
 				var new_x = grid_start_x + (c * (rect_size + spacing))
 				var new_y = grid_start_y + (row * (rect_size + spacing))
-				rect.position = Vector2(new_x, new_y)
+				var tween = create_tween()
+				tween.tween_property(rect, "position", Vector2(new_x, new_y), animation_duration)
+				tween.set_ease(Tween.EASE_IN_OUT)
 				
 				list_index += 1
 
@@ -221,10 +228,12 @@ func move_row_horizontal(row: int, move_left: bool):
 				var rect = temp_list[list_index]
 				grid_rectangles[r][col] = rect
 				
-				# Set x,y locations based on their cell in the grid
+				# Animate to new position
 				var new_x = grid_start_x + (col * (rect_size + spacing))
 				var new_y = grid_start_y + (r * (rect_size + spacing))
-				rect.position = Vector2(new_x, new_y)
+				var tween = create_tween()
+				tween.tween_property(rect, "position", Vector2(new_x, new_y), animation_duration)
+				tween.set_ease(Tween.EASE_IN_OUT)
 				
 				list_index += 1
 		else:
@@ -233,9 +242,11 @@ func move_row_horizontal(row: int, move_left: bool):
 				var rect = temp_list[list_index]
 				grid_rectangles[r][col] = rect
 				
-				# Set x,y locations based on their cell in the grid
+				# Animate to new position
 				var new_x = grid_start_x + (col * (rect_size + spacing))
 				var new_y = grid_start_y + (r * (rect_size + spacing))
-				rect.position = Vector2(new_x, new_y)
+				var tween = create_tween()
+				tween.tween_property(rect, "position", Vector2(new_x, new_y), animation_duration)
+				tween.set_ease(Tween.EASE_IN_OUT)
 				
 				list_index += 1 
