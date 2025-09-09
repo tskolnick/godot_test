@@ -9,6 +9,9 @@ var grid_start_y: float
 var rect_size: int = 40
 var spacing: int = 10
 
+
+# gemini key - AIzaSyCQ9qdZSRulsmwGL1otjuLa7oqTkVOSivk
+
 # Animation settings
 var animation_duration: float = 0.3
 
@@ -23,9 +26,17 @@ func setup_viewport():
 	# The ViewportContainer automatically clips its contents
 	# The moving rectangle is now inside the Viewport, so it's only visible there
 	# The blue background covers everything else
-	pass 
+	pass
 
 func create_rectangle_grid():
+
+	# Calculate the viewport size and position to fit the grid with spacing as buffer
+	var viewport_x = grid_start_x - spacing
+	var viewport_y = grid_start_y - spacing
+	var viewport_width = (grid_width * rect_size) + ((grid_width - 1) * spacing) + 2 * spacing
+	var viewport_height = (grid_height * rect_size) + ((grid_height - 1) * spacing) + 2 * spacing
+	var grid_cutout_container = find_child("grid_cutout", true, true)
+
 	var rect_scene = preload("res://scenes/rect.tscn")
 	var rect_number = 1
 	
@@ -42,7 +53,7 @@ func create_rectangle_grid():
 	
 	# Starting position (center of the grid)
 	grid_start_x = 100 - (total_width / 2)
-	grid_start_y = 250 - (total_height / 2)
+	grid_start_y = 100 - (total_height / 2)
 	
 	# Create rectangles in a grid pattern
 	for row in range(grid_height):
@@ -63,7 +74,7 @@ func create_rectangle_grid():
 			grid_rectangles[row][col] = new_rect
 			
 			# Add to the viewport
-			$ViewportContainer/Viewport.add_child(new_rect)
+			grid_cutout_container.add_child(new_rect)
 	
 	# Create the arrow controller below the grid
 	create_arrow_controller(grid_start_x, grid_start_y + total_height + 30)
@@ -73,7 +84,7 @@ func create_arrow_controller(grid_start_x: float, grid_bottom_y: float):
 	var controller_container = Control.new()
 	controller_container.position = Vector2(grid_start_x, grid_bottom_y)
 	controller_container.size = Vector2(120, 120)
-	$ViewportContainer/Viewport.add_child(controller_container)
+	find_child( "grid_cutout", true, true ).add_child(controller_container)
 	
 	# Create the four arrow buttons
 	var arrow_size = 30
@@ -131,8 +142,44 @@ func move_column_up(col: int):
 func move_column_down(col: int):
 	move_column_vertical(col, false)
 
+func _unhandled_input(event):
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_UP:
+				_on_up_arrow_pressed()
+			KEY_DOWN:
+				_on_down_arrow_pressed()
+			KEY_LEFT:
+				_on_left_arrow_pressed()
+			KEY_RIGHT:
+				_on_right_arrow_pressed()
+
+func clone_and_animate(rect, direction: String):
+	var clone_rect = rect.duplicate()
+	clone_rect.set_number(rect.get_number())
+	find_child( "grid_cutout", true, true ).add_child(clone_rect)
+
+	var offset = Vector2.ZERO
+	match direction:
+		"N":
+			offset = Vector2(0, -(rect_size + spacing))
+		"S":
+			offset = Vector2(0, rect_size + spacing)
+		"E":
+			offset = Vector2(rect_size + spacing, 0)
+		"W":
+			offset = Vector2(-(rect_size + spacing), 0)
+	var target_pos = clone_rect.position + offset
+	var tween = create_tween()
+	tween.tween_property(clone_rect, "position", target_pos, animation_duration)
+	tween.set_ease(Tween.EASE_IN_OUT)
+	tween.tween_callback(Callable(clone_rect, "queue_free"))
+
+
 func move_column_vertical(col: int, move_up: bool):
 	# Create a temporary list with all columns starting from column 0, alternating directions
+	
+	
 	var temp_list: Array = []
 	for c in range(grid_width):
 		# Alternate reading direction: even columns read top-to-bottom, odd columns read bottom-to-top
@@ -147,11 +194,26 @@ func move_column_vertical(col: int, move_up: bool):
 	
 	# Modify the list based on direction
 	if move_up:
+		clone_and_animate(grid_rectangles[0][0], "N")
+
+		
+		#place upper left rect just below lower right 
+		grid_rectangles[0][0].position = grid_rectangles[grid_height - 1][grid_width - 1].position 
+		grid_rectangles[0][0].position += Vector2(0, rect_size + spacing)
+
+		# Clone the upper-left rectangle and animate it moving up
+		
 		# Move the 0th element to the very end of the list
 		var first_element = temp_list.pop_front()
 		temp_list.append(first_element)
+		
 	else:
+		clone_and_animate(grid_rectangles[grid_height - 1][grid_width - 1], "S")
 		# Move the last element to the very beginning of the list
+		grid_rectangles[grid_height - 1][grid_width - 1].position = grid_rectangles[0][0].position 
+		grid_rectangles[grid_height - 1][grid_width - 1].position -= Vector2(0, rect_size + spacing)
+		
+
 		var last_element = temp_list.pop_back()
 		temp_list.push_front(last_element)
 	
@@ -210,10 +272,19 @@ func move_row_horizontal(row: int, move_left: bool):
 	
 	# Modify the list based on direction
 	if move_left:
+		clone_and_animate(grid_rectangles[0][0], "W")
+
+		grid_rectangles[0][0].position = grid_rectangles[grid_height - 1][grid_width - 1].position 
+		grid_rectangles[0][0].position += Vector2( rect_size + spacing, 0 )
+		
 		# Move the 0th element to the very end of the list
 		var first_element = temp_list.pop_front()
 		temp_list.append(first_element)
 	else:
+		clone_and_animate(grid_rectangles[grid_height - 1][grid_width - 1], "E")
+		 #place upper left rect just below lower right
+		grid_rectangles[grid_height - 1][grid_width - 1].position = grid_rectangles[0][0].position 
+		grid_rectangles[grid_height - 1][grid_width - 1].position -= Vector2( rect_size + spacing, 0 )
 		# Move the last element to the very beginning of the list
 		var last_element = temp_list.pop_back()
 		temp_list.push_front(last_element)
@@ -249,4 +320,4 @@ func move_row_horizontal(row: int, move_left: bool):
 				tween.tween_property(rect, "position", Vector2(new_x, new_y), animation_duration)
 				tween.set_ease(Tween.EASE_IN_OUT)
 				
-				list_index += 1 
+				list_index += 1

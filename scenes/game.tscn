@@ -15,20 +15,20 @@ offset_right = 400.0
 offset_bottom = 300.0
 color = Color(0.2, 0.4, 0.8, 1)
 
-[node name="ViewportContainer" type="SubViewportContainer" parent="."]
+[node name="grid_cutout_container" type="SubViewportContainer" parent="."]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -100.0
-offset_top = -250.0
+offset_top = -100.0
 offset_right = 100.0
-offset_bottom = 250.0
+offset_bottom = 100.0
 
-[node name="Viewport" type="SubViewport" parent="ViewportContainer"]
+[node name="grid_cutout" type="SubViewport" parent="grid_cutout_container"]
 handle_input_locally = false
-size = Vector2i(200, 500)
+size = Vector2i(200, 200)
 render_target_update_mode = 4
 
 [node name="Camera2D" type="Camera2D" parent="."]

@@ -15,6 +15,9 @@ func _ready():
 	# Get reference to the number label using unique name
 	number_label = find_child("boxNumber")
 	update_number_display()
+	
+func get_number():
+	return rect_number
 
 func set_number(new_number: int):
 	rect_number = new_number
@@ -46,4 +49,4 @@ func x_physics_process(delta):
 		position.x += movement
 	
 	# Keep the y position constant
-	position.y = start_position.y 
+	position.y = start_position.y
