@@ -6,9 +6,9 @@ var grid_width: int = 3
 var grid_height: int = 3
 var grid_start_x: float
 var grid_start_y: float
-var rect_size: int = 40
-var spacing: int = 10
-
+var rect_size: int = 10
+var spacing: int = 5
+var tweens_running = 0
 
 # gemini key - AIzaSyCQ9qdZSRulsmwGL1otjuLa7oqTkVOSivk
 
@@ -28,56 +28,64 @@ func setup_viewport():
 	# The blue background covers everything else
 	pass
 
+func _create_tween():
+	tweens_running += 1
+	var tween = create_tween()
+	tween.finished.connect(_on_tween_finished)
+	return tween
+
+func _on_tween_finished():
+	tweens_running -= 1
+
 func create_rectangle_grid():
+	var grid_cutout = find_child("grid_cutout", true, true)
 
-	# Calculate the viewport size and position to fit the grid with spacing as buffer
-	var viewport_x = grid_start_x - spacing
-	var viewport_y = grid_start_y - spacing
-	var viewport_width = (grid_width * rect_size) + ((grid_width - 1) * spacing) + 2 * spacing
-	var viewport_height = (grid_height * rect_size) + ((grid_height - 1) * spacing) + 2 * spacing
-	var grid_cutout_container = find_child("grid_cutout", true, true)
+	# Get the available area inside grid_cutout
+	var cutout_size = grid_cutout.size
 
-	var rect_scene = preload("res://scenes/rect.tscn")
-	var rect_number = 1
-	
-	# Initialize the 2D array
+
+	# Calculate max rect size to fit grid with spacing, and leave even margin
+	var min_spacing = 3
+	var max_rect_width = (cutout_size.x - (grid_width + 1) * min_spacing) / grid_width
+	var max_rect_height = (cutout_size.y - (grid_height + 1) * min_spacing) / grid_height
+	rect_size = int(min(max_rect_width, max_rect_height))
+	spacing = int(min_spacing + min((cutout_size.x - (rect_size * grid_width)) / (grid_width + 1), (cutout_size.y - (rect_size * grid_height)) / (grid_height + 1)))
+
+	# Recalculate total grid size and margins for centering
+	var total_width = grid_width * rect_size + (grid_width + 1) * spacing
+	var total_height = grid_height * rect_size + (grid_height + 1) * spacing
+	var margin_x = (cutout_size.x - (grid_width * rect_size + (grid_width - 1) * spacing)) / 2
+	var margin_y = (cutout_size.y - (grid_height * rect_size + (grid_height - 1) * spacing)) / 2
+
+	grid_start_x = margin_x
+	grid_start_y = margin_y
+
+	# Clear previous grid
 	grid_rectangles.clear()
 	for row in range(grid_height):
 		grid_rectangles.append([])
 		for col in range(grid_width):
 			grid_rectangles[row].append(null)
-	
-	# Rectangle size and spacing
-	var total_width = (grid_width * rect_size) + ((grid_width - 1) * spacing)
-	var total_height = (grid_height * rect_size) + ((grid_height - 1) * spacing)
-	
-	# Starting position (center of the grid)
-	grid_start_x = 100 - (total_width / 2)
-	grid_start_y = 100 - (total_height / 2)
-	
+
+	var rect_scene = preload("res://scenes/rect.tscn")
+	var rect_number = 1
+
 	# Create rectangles in a grid pattern
 	for row in range(grid_height):
 		for col in range(grid_width):
 			var new_rect = rect_scene.instantiate()
-			
 			# Calculate position for this rectangle
-			var pos_x = grid_start_x + (col * (rect_size + spacing))
-			var pos_y = grid_start_y + (row * (rect_size + spacing))
-			
+			var pos_x = grid_start_x + col * (rect_size + spacing)
+			var pos_y = grid_start_y + row * (rect_size + spacing)
 			new_rect.position = Vector2(pos_x, pos_y)
-			
-			# Set the incrementing number
 			new_rect.set_number(rect_number)
 			rect_number += 1
-			
-			# Store reference in the grid array
+			new_rect.set_size(Vector2(rect_size, rect_size)) #if new_rect.has_method("set_size") else null
 			grid_rectangles[row][col] = new_rect
-			
-			# Add to the viewport
-			grid_cutout_container.add_child(new_rect)
-	
-	# Create the arrow controller below the grid
-	create_arrow_controller(grid_start_x, grid_start_y + total_height + 30)
+			grid_cutout.add_child(new_rect)
+
+	# Optionally, create the arrow controller below the grid
+	# create_arrow_controller(grid_start_x, grid_start_y + total_height + 30)
 
 func create_arrow_controller(grid_start_x: float, grid_bottom_y: float):
 	# Create a container for the arrow controller
@@ -143,6 +151,8 @@ func move_column_down(col: int):
 	move_column_vertical(col, false)
 
 func _unhandled_input(event):
+	if tweens_running > 0:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_UP:
@@ -170,7 +180,7 @@ func clone_and_animate(rect, direction: String):
 		"W":
 			offset = Vector2(-(rect_size + spacing), 0)
 	var target_pos = clone_rect.position + offset
-	var tween = create_tween()
+	var tween = _create_tween()
 	tween.tween_property(clone_rect, "position", target_pos, animation_duration)
 	tween.set_ease(Tween.EASE_IN_OUT)
 	tween.tween_callback(Callable(clone_rect, "queue_free"))
@@ -230,7 +240,7 @@ func move_column_vertical(col: int, move_up: bool):
 				# Animate to new position
 				var new_x = grid_start_x + (c * (rect_size + spacing))
 				var new_y = grid_start_y + (row * (rect_size + spacing))
-				var tween = create_tween()
+				var tween = _create_tween()
 				tween.tween_property(rect, "position", Vector2(new_x, new_y), animation_duration)
 				tween.set_ease(Tween.EASE_IN_OUT)
 				
@@ -244,7 +254,7 @@ func move_column_vertical(col: int, move_up: bool):
 				# Animate to new position
 				var new_x = grid_start_x + (c * (rect_size + spacing))
 				var new_y = grid_start_y + (row * (rect_size + spacing))
-				var tween = create_tween()
+				var tween = _create_tween()
 				tween.tween_property(rect, "position", Vector2(new_x, new_y), animation_duration)
 				tween.set_ease(Tween.EASE_IN_OUT)
 				
@@ -302,7 +312,7 @@ func move_row_horizontal(row: int, move_left: bool):
 				# Animate to new position
 				var new_x = grid_start_x + (col * (rect_size + spacing))
 				var new_y = grid_start_y + (r * (rect_size + spacing))
-				var tween = create_tween()
+				var tween = _create_tween()
 				tween.tween_property(rect, "position", Vector2(new_x, new_y), animation_duration)
 				tween.set_ease(Tween.EASE_IN_OUT)
 				
@@ -316,7 +326,7 @@ func move_row_horizontal(row: int, move_left: bool):
 				# Animate to new position
 				var new_x = grid_start_x + (col * (rect_size + spacing))
 				var new_y = grid_start_y + (r * (rect_size + spacing))
-				var tween = create_tween()
+				var tween = _create_tween()
 				tween.tween_property(rect, "position", Vector2(new_x, new_y), animation_duration)
 				tween.set_ease(Tween.EASE_IN_OUT)
 				

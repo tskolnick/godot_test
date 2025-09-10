@@ -27,26 +27,7 @@ func update_number_display():
 	if number_label:
 		number_label.text = str(rect_number)
 
-func x_physics_process(delta):
-	# Calculate the target position based on current direction
-	var target_x = start_position.x + (direction * distance)
-	
-	# Move towards the target
-	var current_x = position.x
-	var movement = speed * delta * direction
-	
-	# Check if we've reached the boundary
-	if direction > 0 and current_x >= target_x:
-		# Reached right boundary, change direction
-		direction = -1
-		position.x = target_x
-	elif direction < 0 and current_x <= target_x:
-		# Reached left boundary, change direction
-		direction = 1
-		position.x = target_x
-	else:
-		# Move towards target
-		position.x += movement
-	
-	# Keep the y position constant
-	position.y = start_position.y
+func set_size(size: Vector2):
+	var color_rect = $Sprite2D/ColorRect
+	color_rect.offset_right = size.x
+	color_rect.offset_bottom = size.y
